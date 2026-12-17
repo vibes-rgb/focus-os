@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <title>Focus OS</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
+</head>
+<body>
+  <!-- TOP NAVIGATION -->
+  <header class="topbar" id="main-topbar">
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-view="events">Events</button>
+      <button class="nav-tab" data-view="timer">Timer</button>
+      <button class="nav-tab" data-view="stats">Stats</button>
+    </nav>
+    <button class="icon-btn" id="btn-open-settings" aria-label="Settings"></button>
+  </header>
+
+  <!-- VIEW: EVENTS -->
+  <main class="view active" id="view-events">
+    <div class="sub-switch">
+      <button class="sub-switch-btn active" id="ev-tab-active">Active</button>
+      <span class="sub-switch-sep">|</span>
+      <button class="sub-switch-btn" id="ev-tab-past">Past</button>
+    </div>
+
+    <div class="events-container" id="events-list"></div>
+
+    <button class="fab-square" id="btn-new-event" aria-label="New Event">+</button>
+  </main>
+
+  <!-- VIEW: TIMER -->
+  <main class="view" id="view-timer">
+    <div class="timer-top-meta">
+      <button class="d-day-text" id="timer-d-day" title="Pinned Event">D-?</button>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="timer-mode-stopwatch">Stopwatch</button>
+        <span class="sub-switch-sep">|</span>
+        <button class="mode-btn" id="timer-mode-pomo">Pomodoro</button>
+      </div>
+    </div>
+
+    <section class="timer-stage">
+      <div class="timer-readout">
+        <div class="timer-state-label" id="timer-state-label">Ready</div>
+        <div class="timer-digits tabular" id="timer-display">0:00:00</div>
+        <div class="timer-sub-metrics">
+          <button class="metric-block clickable" id="timer-subject-btn" title="Switch Subject">
+            <span class="metric-label">
+              <span class="subject-dot" id="timer-subject-dot"></span>
+              <span id="timer-subject-name">Physics</span>
+            </span>
+            <span class="metric-val tabular" id="timer-subject-total">0:00:00</span>
+          </button>
+          <div class="metric-block">
+            <span class="metric-label">Today</span>
+            <span class="metric-val tabular" id="timer-today-total">0:00:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="timer-icon-wrap">
+        <div class="study-icon-box" id="timer-icon-slot"></div>
+        <div class="tier-caption" id="timer-tier-label">0h · Idle</div>
+      </div>
+    </section>
+
+    <div class="timer-bottom-bar">
+      <button class="text-action muted" id="timer-btn-awake">Awake: Off</button>
+      <button class="circle-outline-btn" id="timer-btn-toggle" aria-label="Start or Pause"></button>
+      <button class="text-action muted hidden" id="timer-btn-reset-pomo">Reset</button>
+    </div>
+  </main>
+
+  <!-- VIEW: STATS -->
+  <main class="view" id="view-stats">
+    <div class="stats-subtabs">
+      <button class="stats-tab" data-stab="period">Period</button>
+      <button class="stats-tab active" data-stab="day">Day</button>
+      <button class="stats-tab" data-stab="week">Week</button>
+      <button class="stats-tab" data-stab="month">Month</button>
+    </div>
+
+    <div class="stats-stage" id="stats-content"></div>
+  </main>
+
+  <!-- VIEW: SETTINGS -->
+  <main class="view" id="view-settings">
+    <div class="settings-wrap">
+      <div class="settings-header">
+        <button class="text-action" id="btn-settings-back">&lt; Back</button>
+        <span class="settings-title">Settings</span>
+        <span></span>
+      </div>
+
+      <div class="settings-section-label">GENERAL</div>
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-key">Day reset hour</div>
+          <div class="settings-sub">Start of your study day</div>
+        </div>
+        <select class="embedded-select" id="set-reset-hour"></select>
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-key">Color mode</div>
+          <div class="settings-sub">Keep subject colors or force pure monochrome</div>
+        </div>
+        <button class="text-action" id="set-monochrome">Subject Colors</button>
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-key">Keep screen awake</div>
+          <div class="settings-sub">Auto-enable Wake Lock while timer runs</div>
+        </div>
+        <button class="text-action" id="set-keep-awake">On</button>
+      </div>
+
+      <div class="settings-section-label">POMODORO &amp; BREAKS</div>
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-key">Pomodoro focus (min)</div>
+        </div>
+        <input type="number" min="1" max="180" class="embedded-num" id="set-pomo-work" />
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-key">Pomodoro break (min)</div>
+        </div>
+        <input type="number" min="1" max="60" class="embedded-num" id="set-pomo-break" />
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-key">Break prompt threshold (sec)</div>
+          <div class="settings-sub">Ask to log break if gap exceeds this</div>
+        </div>
+        <input type="number" min="5" max="3600" class="embedded-num" id="set-break-min" />
+      </div>
+
+      <div class="settings-section-label">SUBJECTS</div>
+      <div class="settings-list" id="set-subjects-list"></div>
+      <div class="settings-row">
+        <button class="text-action" id="btn-add-subject">+ Add subject</button>
+      </div>
+
+      <div class="settings-section-label">BREAK TAGS</div>
+      <div class="settings-row">
+        <div class="embedded-tag-preview" id="set-tags-preview"></div>
+        <button class="text-action" id="btn-edit-tags-settings">Edit</button>
+      </div>
+
+      <div class="settings-section-label">DATA BACKUP</div>
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-key">Local database (IndexedDB)</div>
+          <div class="settings-sub" id="set-storage-status">Protected offline storage</div>
+        </div>
+        <div class="row-actions">
+          <button class="text-action" id="btn-export-json">Export</button>
+          <button class="text-action" id="btn-import-json">Import</button>
+          <input type="file" id="input-import-file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-key">App cache (v6)</div>
+          <div class="settings-sub">Reload latest files without touching your study data</div>
+        </div>
+        <button class="text-action" id="btn-force-refresh">Force Refresh</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- EVENT FOCUS OVERLAY -->
+  <div class="focus-overlay hidden" id="event-focus-overlay">
+    <div class="focus-header">
+      <div class="focus-title" id="ef-title">PHYSICS MOCK TEST</div>
+      <div class="focus-studied muted-xs" id="ef-studied">0h 00m logged since start</div>
+    </div>
+
+    <div class="focus-center">
+      <div class="focus-digits tabular" id="ef-digits">00 : 00 : 00 : 00</div>
+      <div class="focus-units" id="ef-units">
+        <span>DAYS</span><span>HRS</span><span>MIN</span><span>SEC</span>
+      </div>
+
+      <div class="focus-bar-wrap">
+        <div class="hairline-track">
+          <div class="hairline-fill" id="ef-progress-fill"></div>
+        </div>
+        <div class="focus-bar-meta">
+          <span id="ef-start"></span>
+          <span id="ef-pct">0.0% elapsed</span>
+          <span id="ef-end"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="focus-controls" id="ef-controls">
+      <button class="text-action" id="ef-btn-awake">Keep Awake: Off</button>
+      <span class="sub-switch-sep">|</span>
+      <button class="text-action" id="ef-btn-format">Format: D:H:M:S</button>
+      <span class="sub-switch-sep">|</span>
+      <button class="text-action" id="ef-btn-exit">Exit</button>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE / EDIT EVENT -->
+  <div class="modal-backdrop hidden" id="modal-event">
+    <div class="hairline-dialog">
+      <div class="dialog-title" id="ev-modal-title">New Event</div>
+      <input type="hidden" id="ev-input-id" />
+
+      <label class="field-label">Event title</label>
+      <input type="text" class="embedded-input" id="ev-input-title" placeholder="e.g. Physics Mock Test" maxlength="60" />
+
+      <label class="field-label">Start date &amp; time</label>
+      <input type="datetime-local" class="embedded-input" id="ev-input-start" />
+
+      <label class="field-label">End date &amp; time</label>
+      <input type="datetime-local" class="embedded-input" id="ev-input-end" />
+
+      <div class="dialog-check-row">
+        <label for="ev-input-pin">Pin as D-Day on Timer</label>
+        <input type="checkbox" id="ev-input-pin" />
+      </div>
+
+      <div class="dialog-actions">
+        <button class="text-action danger hidden" id="ev-btn-delete">Delete</button>
+        <div class="dialog-actions-right">
+          <button class="text-action muted" id="ev-btn-cancel">Cancel</button>
+          <button class="text-action" id="ev-btn-save">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BREAK LOG (EMBEDDED BORDERLESS TAGS) -->
+  <div class="modal-backdrop hidden" id="modal-break-log">
+    <div class="hairline-dialog break-dialog">
+      <div class="dialog-title" id="bl-title">Break log</div>
+      <div class="muted-xs bl-range" id="bl-range"></div>
+      <div class="break-tags-grid" id="bl-tags-grid"></div>
+      <div class="dialog-actions">
+        <button class="text-action muted" id="bl-btn-edit">Edit tags</button>
+        <button class="text-action muted" id="bl-btn-skip">No log</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SUBJECT PICKER -->
+  <div class="modal-backdrop hidden" id="modal-subject-picker">
+    <div class="hairline-dialog">
+      <div class="dialog-title">Select subject</div>
+      <div class="picker-list" id="subject-picker-list"></div>
+      <div class="dialog-actions">
+        <span></span>
+        <button class="text-action muted" id="sp-btn-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT SUBJECT -->
+  <div class="modal-backdrop hidden" id="modal-subject-edit">
+    <div class="hairline-dialog">
+      <div class="dialog-title" id="se-title">Add subject</div>
+      <input type="hidden" id="se-id" />
+      <label class="field-label">Subject name</label>
+      <input type="text" class="embedded-input" id="se-name" placeholder="e.g. Physical Chem" maxlength="32" />
+      <label class="field-label">Accent color</label>
+      <div class="color-swatches" id="se-swatches"></div>
+      <div class="dialog-actions">
+        <button class="text-action danger hidden" id="se-delete">Delete</button>
+        <div class="dialog-actions-right">
+          <button class="text-action muted" id="se-cancel">Cancel</button>
+          <button class="text-action" id="se-save">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT BREAK TAGS -->
+  <div class="modal-backdrop hidden" id="modal-tags-edit">
+    <div class="hairline-dialog">
+      <div class="dialog-title">Edit break tags</div>
+      <div class="tags-edit-list" id="te-list"></div>
+      <div class="inline-add-row">
+        <input type="text" class="embedded-input" id="te-input" placeholder="#walk" maxlength="20" />
+        <button class="text-action" id="te-add">Add</button>
+      </div>
+      <div class="dialog-actions">
+        <span></span>
+        <button class="text-action" id="te-close">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RETROACTIVE GAP / EDIT TIMELINE ENTRY -->
+  <div class="modal-backdrop hidden" id="modal-gap-entry">
+    <div class="hairline-dialog">
+      <div class="dialog-title" id="ge-title">Log into timeline gap</div>
+
+      <div class="sub-switch" id="ge-mode-row" style="margin-bottom:14px">
+        <button class="sub-switch-btn active" id="ge-mode-study">Study Session</button>
+        <span class="sub-switch-sep">|</span>
+        <button class="sub-switch-btn" id="ge-mode-break">Break Log</button>
+      </div>
+
+      <div id="ge-subj-wrap">
+        <label class="field-label">Subject</label>
+        <select class="embedded-input embedded-select-full" id="ge-subject"></select>
+      </div>
+
+      <div id="ge-tag-wrap" class="hidden">
+        <label class="field-label">Break tag</label>
+        <select class="embedded-input embedded-select-full" id="ge-tag"></select>
+      </div>
+
+      <label class="field-label">Start time</label>
+      <input type="datetime-local" class="embedded-input" id="ge-start" />
+
+      <label class="field-label">End time</label>
+      <input type="datetime-local" class="embedded-input" id="ge-end" />
+
+      <div class="dialog-actions">
+        <button class="text-action danger hidden" id="ge-delete">Delete</button>
+        <div class="dialog-actions-right">
+          <button class="text-action muted" id="ge-cancel">Cancel</button>
+          <button class="text-action" id="ge-save">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./icons.js?v=6"></script>
+  <script src="./db.js?v=6"></script>
+  <script src="./stats-day.js?v=6"></script>
+  <script src="./stats-macro.js?v=6"></script>
+  <script src="./app.js?v=6"></script>
+</body>
+</html>
