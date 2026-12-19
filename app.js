@@ -1,4 +1,4 @@
-// Focus OS v8
+// Focus OS v9
 (() => {
   const SWATCH_COLORS = [
     '#E84A7F', '#4CAF70', '#5C8DF6', '#F2994A',
@@ -127,21 +127,128 @@
   }
 
   // ---------- NAVIGATION ----------
+  const MAIN_VIEWS = ['events', 'timer', 'stats'];
+
   function switchView(viewName) {
+    if (viewName === state.view) return;
+    const oldIdx = MAIN_VIEWS.indexOf(state.view);
+    const newIdx = MAIN_VIEWS.indexOf(viewName);
+    const dirClass = (oldIdx !== -1 && newIdx !== -1)
+      ? (newIdx > oldIdx ? 'slide-from-right' : 'slide-from-left')
+      : null;
+
     if (viewName !== 'settings') state.prevView = viewName;
     state.view = viewName;
-    document.querySelectorAll('.view').forEach((el) => el.classList.remove('active'));
-    $(`view-${viewName}`).classList.add('active');
+
+    document.querySelectorAll('.view').forEach((el) => {
+      el.classList.remove('active', 'slide-from-right', 'slide-from-left');
+    });
+
+    const targetEl = $(`view-${viewName}`);
+    targetEl.classList.add('active');
+    if (dirClass) {
+      // Force reflow so rapid back-and-forth swipes retrigger smoothly
+      void targetEl.offsetWidth;
+      targetEl.classList.add(dirClass);
+    }
 
     document.querySelectorAll('.nav-tab').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.view === viewName);
     });
     $('btn-open-settings').classList.toggle('active', viewName === 'settings');
 
+    window.scrollTo(0, 0);
+
     if (viewName === 'events') renderEvents();
     if (viewName === 'timer') renderTimerStatic();
     if (viewName === 'stats') renderStats();
     if (viewName === 'settings') renderSettings();
+  }
+
+  function bindSwipeNavigation() {
+    let startX = 0;
+    let startY = 0;
+    let startT = 0;
+    let tracking = false;
+
+    const hasOpenModal = () =>
+      Boolean(state.focusEventId) ||
+      Boolean(document.querySelector('.modal-backdrop:not(.hidden)'));
+
+    const isBlockedTarget = (el) => {
+      if (!el) return false;
+      if (el.closest('input, select, textarea, option, label')) return true;
+      let node = el;
+      while (node && node !== document.body) {
+        if (node.scrollWidth > node.clientWidth + 4) {
+          const ovx = getComputedStyle(node).overflowX;
+          if (ovx === 'auto' || ovx === 'scroll') return true;
+        }
+        node = node.parentElement;
+      }
+      return false;
+    };
+
+    document.addEventListener('touchstart', (e) => {
+      tracking = false;
+      if (e.touches.length !== 1) return;
+      if (!MAIN_VIEWS.includes(state.view)) return;
+      if (hasOpenModal()) return;
+
+      const t = e.touches[0];
+      // Leave a 24px buffer on left/right edges for Android system Back gesture
+      if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
+      if (isBlockedTarget(e.target)) return;
+
+      startX = t.clientX;
+      startY = t.clientY;
+      startT = Date.now();
+      tracking = true;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!tracking) return;
+      if (e.touches.length !== 1) {
+        tracking = false;
+        return;
+      }
+      const t = e.touches[0];
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      // Cancel immediately if user is scrolling vertically
+      if (Math.abs(dy) > 16 && Math.abs(dy) > Math.abs(dx)) {
+        tracking = false;
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchcancel', () => {
+      tracking = false;
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      if (!tracking) return;
+      tracking = false;
+      if (e.changedTouches.length !== 1) return;
+      if (!MAIN_VIEWS.includes(state.view) || hasOpenModal()) return;
+
+      const t = e.changedTouches[0];
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      const dt = Date.now() - startT;
+
+      if (dt > 650) return;
+      if (Math.abs(dx) <= Math.abs(dy) * 1.4) return;
+
+      const minDist = dt < 220 ? 36 : 54;
+      if (Math.abs(dx) < minDist) return;
+
+      const curIdx = MAIN_VIEWS.indexOf(state.view);
+      if (dx < 0 && curIdx < MAIN_VIEWS.length - 1) {
+        switchView(MAIN_VIEWS[curIdx + 1]);
+      } else if (dx > 0 && curIdx > 0) {
+        switchView(MAIN_VIEWS[curIdx - 1]);
+      }
+    }, { passive: true });
   }
 
   // ---------- WAKE LOCK ----------
@@ -805,6 +912,7 @@
 
   // ---------- EVENT BINDINGS ----------
   function bindEvents() {
+    bindSwipeNavigation();
     document.querySelectorAll('.nav-tab').forEach((btn) => {
       btn.addEventListener('click', () => switchView(btn.dataset.view));
     });

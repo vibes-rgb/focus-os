@@ -1,13 +1,13 @@
-const CACHE_NAME = 'focus-os-v8';
+const CACHE_NAME = 'focus-os-v9';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=8',
+  './styles.css?v=9',
   './icons.js?v=8',
   './db.js?v=8',
   './stats-day.js?v=8',
   './stats-macro.js?v=8',
-  './app.js?v=8',
+  './app.js?v=9',
   './studycon-knight.webp?v=8',
   './studycon-general.webp?v=8',
   './studycon-hamster-white.webp?v=8',
